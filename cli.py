@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Menú interactivo de gamemaint: limpieza, actualizaciones y modo gaming."""
+"""Menú interactivo de Lumin: limpieza, actualizaciones y modo gaming."""
 import sys
 
 import core
@@ -155,7 +155,7 @@ def menu_juego_detalle(game):
 
 def main():
     while True:
-        print("\n═══ gamemaint ═══════════════════════")
+        print("\n═══ Lumin ═══════════════════════════")
         print("  1) Limpieza del sistema")
         print("  2) Actualizar sistema (pacman + AUR + flatpak)")
         print("  3) Modo Gaming")

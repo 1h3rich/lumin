@@ -1,4 +1,4 @@
-# gamemaint
+# Lumin
 
 Herramienta de mantenimiento para CachyOS: limpieza del sistema, actualizaciones y un
 modo gaming reversible (basado en [GameMode](https://github.com/FeralInteractive/gamemode)).
@@ -7,11 +7,11 @@ Dos interfaces, misma lógica compartida en `core.py`.
 ## Uso
 
 ```bash
-python3 ~/Proyectos/gamemaint/cli.py    # menú en terminal
-python3 ~/Proyectos/gamemaint/gui.py    # ventana PyQt6
+python3 ~/Proyectos/lumin/cli.py    # menú en terminal
+python3 ~/Proyectos/lumin/gui.py    # ventana PyQt6
 ```
 
-La GUI también está disponible como app normal del sistema ("gamemaint" en el
+La GUI también está disponible como app normal del sistema ("Lumin" en el
 lanzador de aplicaciones de KDE).
 
 ## Qué hace

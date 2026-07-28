@@ -1,5 +1,5 @@
 """
-Lógica compartida de gamemaint: limpieza del sistema, actualizaciones y
+Lógica compartida de Lumin: limpieza del sistema, actualizaciones y
 modo gaming reversible (GameMode). Sin prints ni UI — cli.py y gui.py
 son los dos frontends que llaman a estas funciones.
 """
@@ -21,6 +21,9 @@ CONFIG = {
     "fps_log_seconds": 60,
 }
 
+# Rutas de datos: se dejan con el nombre interno "gamemaint" (previo al
+# renombrado a Lumin) para no perder/migrar lo ya guardado (historial de FPS,
+# copias de seguridad de localconfig.vdf...). No son visibles para el usuario.
 CACHE_DIR = Path.home() / ".cache" / "gamemaint"
 GAMEMODE_PID_FILE = CACHE_DIR / "gamemode.pid"
 

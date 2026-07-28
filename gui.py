@@ -97,7 +97,7 @@ QStatusBar {{ background-color: {PANEL}; color: {TEXT_SEC}; border-top: 1px soli
 def notify_result(parent, r: core.Result):
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Icon.Information if r.ok else QMessageBox.Icon.Warning)
-    box.setWindowTitle("gamemaint")
+    box.setWindowTitle("Lumin")
     box.setText(r.message)
     box.exec()
     if parent is not None and hasattr(parent, "statusBar"):
@@ -137,7 +137,7 @@ def card(title, subtitle=None):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("gamemaint")
+        self.setWindowTitle("Lumin")
         self.setWindowIcon(QIcon(str(ICON_PATH)))
         self.resize(560, 640)
         self.setMinimumWidth(480)
@@ -173,7 +173,7 @@ class MainWindow(QMainWindow):
         h.addWidget(icon_lbl)
         text_col = QVBoxLayout()
         text_col.setSpacing(0)
-        title = QLabel("gamemaint")
+        title = QLabel("Lumin")
         title.setObjectName("header")
         text_col.addWidget(title)
         subtitle = QLabel("Limpieza, actualizaciones y modo gaming")
@@ -343,7 +343,7 @@ class MainWindow(QMainWindow):
             return
         lines = "\n".join(f"  {p['name']}  ({p['size']}, instalado {p['date']})" for p in pkgs)
         confirm = QMessageBox.question(
-            self, "gamemaint",
+            self, "Lumin",
             f"{len(pkgs)} paquete(s) huérfano(s):\n\n{lines}\n\n¿Eliminar todos?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
@@ -365,7 +365,7 @@ class MainWindow(QMainWindow):
     def on_gaming_toggle(self):
         if not core.is_gamemode_installed():
             confirm = QMessageBox.question(
-                self, "gamemaint", "GameMode no está instalado. ¿Instalarlo ahora?",
+                self, "Lumin", "GameMode no está instalado. ¿Instalarlo ahora?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
             if confirm == QMessageBox.StandardButton.Yes:
@@ -401,7 +401,7 @@ class MainWindow(QMainWindow):
         if not game:
             return
         confirm = QMessageBox.question(
-            self, "gamemaint",
+            self, "Lumin",
             f"Se aplicará GameMode + MangoHud (con registro de FPS) a las opciones de "
             f"lanzamiento de «{game['name']}» en Steam, y se lanzará el juego.\n\n"
             f"Steam debe estar cerrado ahora mismo — si está abierto, la operación se cancelará.\n\n"
@@ -423,7 +423,7 @@ class MainWindow(QMainWindow):
         if not game:
             return
         confirm = QMessageBox.question(
-            self, "gamemaint",
+            self, "Lumin",
             f"¿Restaurar las opciones de lanzamiento originales de «{game['name']}»?\n\n"
             f"Steam debe estar cerrado ahora mismo.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -439,7 +439,7 @@ class MainWindow(QMainWindow):
             notify_result(self, core.Result(True, "Steam ya está cerrado."))
             return
         confirm = QMessageBox.question(
-            self, "gamemaint",
+            self, "Lumin",
             "Esto cerrará Steam (y cualquier juego que tengas abierto a través de él ahora mismo).\n\n¿Continuar?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
@@ -455,7 +455,7 @@ class MainWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setDesktopFileName("gamemaint")
+    app.setDesktopFileName("lumin")
     app.setWindowIcon(QIcon(str(ICON_PATH)))
     app.setStyleSheet(STYLESHEET)
     win = MainWindow()
