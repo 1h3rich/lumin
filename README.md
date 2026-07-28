@@ -1,5 +1,9 @@
 # Lumin
 
+> ⚠️ **Solo Linux.** Hecho y probado en CachyOS (Arch Linux) + KDE Plasma 6. Los
+> comandos de instalación (`pacman`, `paru`) son específicos de Arch — no se sabe
+> si funciona en otras distros de Linux, y no funciona en Windows ni macOS.
+
 Herramienta de mantenimiento para CachyOS: limpieza del sistema, actualizaciones y un
 modo gaming reversible (basado en [GameMode](https://github.com/FeralInteractive/gamemode)).
 Dos interfaces, misma lógica compartida en `core.py`.
