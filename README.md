@@ -60,6 +60,11 @@ lanzador de aplicaciones de KDE).
   - Los FPS se calculan promediando la columna `fps` de los CSV que MangoHud
     va dejando en `~/.local/share/gamemaint/mangohud_logs/<appid>/` cada
     sesión jugada con la optimización aplicada.
+  - Botón **"Cerrar Steam"**: como aplicar/restaurar la optimización requiere
+    Steam cerrado, este botón lo hace por ti — intenta primero un cierre
+    limpio (`steam -shutdown`, el mecanismo propio de Steam) y solo si sigue
+    vivo tras varios segundos recurre a `pkill`. Pide confirmación porque
+    cierra también cualquier juego que tengas abierto en ese momento.
 
 ## Fuera de alcance (a propósito)
 

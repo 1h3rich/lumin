@@ -102,10 +102,18 @@ def menu_juegos():
             return
         for i, g in enumerate(lista, 1):
             print(f"  {i}) {g['name']}")
+        print("  c) Cerrar Steam")
         print("  0) Volver")
         choice = input("> ").strip()
         if choice == "0":
             return
+        if choice.lower() == "c":
+            if not core.is_steam_running():
+                print("Steam ya está cerrado.")
+            elif input("Esto cerrará Steam y cualquier juego abierto ahora mismo. ¿Continuar? [s/N] ").strip().lower() == "s":
+                show_result(core.kill_steam())
+            pause()
+            continue
         if not choice.isdigit() or not (1 <= int(choice) <= len(lista)):
             print("Opción no válida.")
             continue

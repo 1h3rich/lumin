@@ -315,6 +315,24 @@ def is_steam_running() -> bool:
     return subprocess.run(["pgrep", "-x", "steam"], capture_output=True).returncode == 0
 
 
+def kill_steam() -> Result:
+    """Cierra Steam para poder editar localconfig.vdf con seguridad. Intenta
+    primero un cierre limpio (steam -shutdown, el mecanismo propio de Steam)
+    y solo si sigue vivo tras unos segundos recurre a pkill."""
+    if not is_steam_running():
+        return Result(True, "Steam ya estaba cerrado.")
+    subprocess.run(["steam", "-shutdown"], capture_output=True)
+    for _ in range(10):
+        time.sleep(0.5)
+        if not is_steam_running():
+            return Result(True, "Steam cerrado correctamente.")
+    subprocess.run(["pkill", "-x", "steam"], capture_output=True)
+    time.sleep(1)
+    if is_steam_running():
+        return Result(False, "No se pudo cerrar Steam.")
+    return Result(True, "Steam cerrado (forzado, el cierre limpio no respondió).")
+
+
 def _find_localconfig_vdf() -> Optional[Path]:
     if not STEAM_USERDATA_DIR.exists():
         return None

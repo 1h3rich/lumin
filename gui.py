@@ -151,6 +151,10 @@ class MainWindow(QMainWindow):
         row.addWidget(self.restore_game_btn)
         v.addLayout(row)
 
+        kill_steam_btn = QPushButton("Cerrar Steam")
+        kill_steam_btn.clicked.connect(self.on_kill_steam)
+        v.addWidget(kill_steam_btn)
+
         self._refresh_games_list()
         return box
 
@@ -290,6 +294,19 @@ class MainWindow(QMainWindow):
         r = core.restore_game_launch_options(game["appid"])
         notify_result(self, r)
         self._on_game_selected(self.games_list.currentItem(), None)
+
+    def on_kill_steam(self):
+        if not core.is_steam_running():
+            notify_result(self, core.Result(True, "Steam ya está cerrado."))
+            return
+        confirm = QMessageBox.question(
+            self, "gamemaint",
+            "Esto cerrará Steam (y cualquier juego que tengas abierto a través de él ahora mismo).\n\n¿Continuar?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if confirm != QMessageBox.StandardButton.Yes:
+            return
+        notify_result(self, core.kill_steam())
 
     def closeEvent(self, event):
         if self._gamemode_active:
