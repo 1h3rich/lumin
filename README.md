@@ -83,6 +83,11 @@ gráfico), `sudo` desde el CLI (contraseña en terminal).
 
 ## Actualizaciones
 
+- Rediseño de la GUI: pestañas (Limpieza / Actualizaciones / Gaming) en vez de
+  todo apilado en una sola ventana, botones con icono y color según el tipo de
+  acción (destacado para la principal de cada pestaña, en rojo las que cierran
+  Steam), tooltips, ventana más ancha, y una barra de estado además del popup
+  de resultado. El listado de juegos muestra ya el FPS medio junto al nombre.
 - Creación inicial: `core.py` con toda la lógica (limpieza, actualizaciones, toggle
   de GameMode vía D-Bus), `cli.py` y `gui.py` como frontends finos sobre esa misma
   lógica, icono propio, `.desktop` para el lanzador de KDE.

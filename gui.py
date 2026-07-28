@@ -3,11 +3,11 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QIcon, QPalette
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
-    QApplication, QCheckBox, QGroupBox, QHBoxLayout, QLabel, QListWidget,
-    QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QVBoxLayout,
-    QWidget,
+    QApplication, QCheckBox, QFrame, QHBoxLayout, QLabel, QListWidget,
+    QListWidgetItem, QMainWindow, QMessageBox, QPushButton,
+    QStatusBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
 import core
@@ -16,32 +16,81 @@ ICON_PATH = Path(__file__).resolve().parent / "icon.png"
 
 BG = "#0C0C16"
 PANEL = "#15152A"
+PANEL_ALT = "#1B1B33"
 ACCENT = "#9580FF"
+DANGER = "#FF6B6B"
 TEXT_PRI = "#E0E0F0"
-TEXT_SEC = "#7070A0"
+TEXT_SEC = "#8888AA"
 
 STYLESHEET = f"""
 QMainWindow, QWidget {{ background-color: {BG}; color: {TEXT_PRI}; font-size: 13px; }}
-QGroupBox {{
+
+QTabWidget::pane {{ border: none; background-color: {BG}; }}
+QTabBar::tab {{
     background-color: {PANEL};
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 8px;
-    margin-top: 14px;
-    padding-top: 10px;
-    font-weight: bold;
     color: {TEXT_SEC};
+    padding: 9px 18px;
+    margin-right: 4px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    font-weight: 600;
 }}
-QGroupBox::title {{ subcontrol-origin: margin; left: 10px; padding: 0 4px; }}
+QTabBar::tab:selected {{ background-color: {PANEL_ALT}; color: {TEXT_PRI}; }}
+QTabBar::tab:hover {{ color: {TEXT_PRI}; }}
+
+QFrame#card {{
+    background-color: {PANEL};
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+}}
+QLabel#cardTitle {{ color: {ACCENT}; font-weight: 700; font-size: 14px; }}
+QLabel#status {{ color: {TEXT_SEC}; }}
+QLabel#bigStatus {{ color: {TEXT_PRI}; font-size: 15px; font-weight: 600; }}
+QLabel#header {{ color: {TEXT_PRI}; font-size: 19px; font-weight: 700; }}
+QLabel#subheader {{ color: {TEXT_SEC}; font-size: 12px; }}
+
 QPushButton {{
     background-color: rgba(255,255,255,0.06);
     border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 6px;
-    padding: 8px 12px;
+    border-radius: 7px;
+    padding: 9px 14px;
     color: {TEXT_PRI};
+    text-align: left;
 }}
 QPushButton:hover {{ background-color: rgba(149,128,255,0.25); border-color: {ACCENT}; }}
 QPushButton:pressed {{ background-color: rgba(149,128,255,0.45); }}
-QLabel#status {{ color: {TEXT_SEC}; }}
+QPushButton:disabled {{ color: {TEXT_SEC}; background-color: rgba(255,255,255,0.02); }}
+
+QPushButton[primary="true"] {{
+    background-color: {ACCENT};
+    border: none;
+    color: #0C0C16;
+    font-weight: 700;
+    text-align: center;
+}}
+QPushButton[primary="true"]:hover {{ background-color: #A996FF; }}
+QPushButton[primary="true"]:disabled {{ background-color: rgba(149,128,255,0.25); color: {TEXT_SEC}; }}
+
+QPushButton[danger="true"] {{
+    background-color: rgba(255,107,107,0.12);
+    border: 1px solid rgba(255,107,107,0.35);
+    color: {DANGER};
+}}
+QPushButton[danger="true"]:hover {{ background-color: rgba(255,107,107,0.28); }}
+
+QListWidget {{
+    background-color: {PANEL_ALT};
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 4px;
+}}
+QListWidget::item {{ padding: 7px 6px; border-radius: 5px; }}
+QListWidget::item:selected {{ background-color: rgba(149,128,255,0.3); color: {TEXT_PRI}; }}
+QListWidget::item:hover {{ background-color: rgba(255,255,255,0.05); }}
+
+QCheckBox {{ color: {TEXT_PRI}; spacing: 8px; }}
+
+QStatusBar {{ background-color: {PANEL}; color: {TEXT_SEC}; border-top: 1px solid rgba(255,255,255,0.07); }}
 """
 
 
@@ -51,6 +100,38 @@ def notify_result(parent, r: core.Result):
     box.setWindowTitle("gamemaint")
     box.setText(r.message)
     box.exec()
+    if parent is not None and hasattr(parent, "statusBar"):
+        parent.statusBar().showMessage(("✓ " if r.ok else "✗ ") + r.message, 6000)
+
+
+def make_button(text, handler, *, primary=False, danger=False, tooltip=None):
+    b = QPushButton(text)
+    b.clicked.connect(handler)
+    if primary:
+        b.setProperty("primary", True)
+    if danger:
+        b.setProperty("danger", True)
+    if tooltip:
+        b.setToolTip(tooltip)
+    return b
+
+
+def card(title, subtitle=None):
+    """Tarjeta con título — devuelve (frame, layout) para rellenar."""
+    frame = QFrame()
+    frame.setObjectName("card")
+    v = QVBoxLayout(frame)
+    v.setContentsMargins(16, 14, 16, 16)
+    v.setSpacing(10)
+    title_lbl = QLabel(title)
+    title_lbl.setObjectName("cardTitle")
+    v.addWidget(title_lbl)
+    if subtitle:
+        sub_lbl = QLabel(subtitle)
+        sub_lbl.setObjectName("status")
+        sub_lbl.setWordWrap(True)
+        v.addWidget(sub_lbl)
+    return frame, v
 
 
 class MainWindow(QMainWindow):
@@ -58,80 +139,129 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("gamemaint")
         self.setWindowIcon(QIcon(str(ICON_PATH)))
-        self.setMinimumWidth(420)
+        self.resize(560, 640)
+        self.setMinimumWidth(480)
         self._gamemode_active = False
         self._build_ui()
         self._refresh_gamemode_status()
+        self.statusBar().showMessage("Listo.", 3000)
+
+    # ── construcción ─────────────────────────────────────────────────
 
     def _build_ui(self):
         root = QWidget()
-        layout = QVBoxLayout(root)
-        layout.setSpacing(14)
-        layout.setContentsMargins(16, 16, 16, 16)
+        root_layout = QVBoxLayout(root)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+        root_layout.addWidget(self._build_header())
 
-        layout.addWidget(self._build_cleanup_group())
-        layout.addWidget(self._build_update_group())
-        layout.addWidget(self._build_gaming_group())
-        layout.addWidget(self._build_games_group())
+        tabs = QTabWidget()
+        tabs.addTab(self._build_cleanup_tab(), "🧹 Limpieza")
+        tabs.addTab(self._build_update_tab(), "🔄 Actualizaciones")
+        tabs.addTab(self._build_gaming_tab(), "🎮 Gaming")
+        root_layout.addWidget(tabs)
 
         self.setCentralWidget(root)
+        self.setStatusBar(QStatusBar())
 
-    def _build_cleanup_group(self):
-        box = QGroupBox("Limpieza del sistema")
-        v = QVBoxLayout(box)
+    def _build_header(self):
+        header = QWidget()
+        h = QHBoxLayout(header)
+        h.setContentsMargins(18, 16, 18, 12)
+        icon_lbl = QLabel()
+        icon_lbl.setPixmap(QIcon(str(ICON_PATH)).pixmap(36, 36))
+        h.addWidget(icon_lbl)
+        text_col = QVBoxLayout()
+        text_col.setSpacing(0)
+        title = QLabel("gamemaint")
+        title.setObjectName("header")
+        text_col.addWidget(title)
+        subtitle = QLabel("Limpieza, actualizaciones y modo gaming")
+        subtitle.setObjectName("subheader")
+        text_col.addWidget(subtitle)
+        h.addLayout(text_col)
+        h.addStretch()
+        return header
 
+    def _tab_container(self):
+        """Contenedor con scroll-friendly padding para el contenido de una pestaña."""
+        w = QWidget()
+        layout = QVBoxLayout(w)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(14)
+        return w, layout
+
+    def _build_cleanup_tab(self):
+        w, layout = self._tab_container()
+        frame, v = card("Estado del sistema")
         self.cache_label = QLabel()
-        self.cache_label.setObjectName("status")
+        self.cache_label.setObjectName("bigStatus")
         self._refresh_cache_size()
         v.addWidget(self.cache_label)
+        layout.addWidget(frame)
 
-        def btn(text, handler):
-            b = QPushButton(text)
-            b.clicked.connect(handler)
-            v.addWidget(b)
-            return b
+        frame, v = card("Acciones")
+        v.addWidget(make_button(
+            "🗑️  Recortar cache de pacman", self.on_trim_cache,
+            tooltip="paccache -rk2 · pide privilegios (pkexec)",
+        ))
+        v.addWidget(make_button(
+            "📦  Ver / eliminar paquetes huérfanos", self.on_orphans,
+            tooltip="Muestra la lista y pide confirmación antes de eliminar · pide privilegios",
+        ))
+        v.addWidget(make_button(
+            "🖼️  Vaciar caché de miniaturas", lambda: self._run(core.clean_thumbnail_cache),
+        ))
+        v.addWidget(make_button(
+            "🧹  Vaciar papelera", lambda: self._run(core.empty_trash),
+        ))
+        v.addWidget(make_button(
+            "📜  Vacuum del journal (7 días)", self.on_vacuum_journal,
+            tooltip="journalctl --vacuum-time=7d · pide privilegios",
+        ))
+        v.addWidget(make_button(
+            "📱  Limpiar flatpaks sin usar", self.on_flatpak_cleanup,
+        ))
+        layout.addWidget(frame)
+        layout.addStretch()
+        return w
 
-        btn("Recortar cache de pacman", self.on_trim_cache)
-        btn("Ver / eliminar paquetes huérfanos", self.on_orphans)
-        btn("Vaciar caché de miniaturas", lambda: self._run(core.clean_thumbnail_cache))
-        btn("Vaciar papelera", lambda: self._run(core.empty_trash))
-        btn("Vacuum del journal (7 días)", self.on_vacuum_journal)
-        btn("Limpiar flatpaks sin usar", self.on_flatpak_cleanup)
-        return box
+    def _build_update_tab(self):
+        w, layout = self._tab_container()
+        frame, v = card(
+            "Actualizar sistema",
+            "Abre una terminal interactiva (pacman + AUR + flatpak) para que revises "
+            "y confirmes tú — nada se actualiza desatendido en segundo plano.",
+        )
+        v.addWidget(make_button("🔄  Actualizar sistema", self.on_update, primary=True))
+        layout.addWidget(frame)
+        layout.addStretch()
+        return w
 
-    def _build_update_group(self):
-        box = QGroupBox("Actualizaciones")
-        v = QVBoxLayout(box)
-        info = QLabel("Abre una terminal para revisar/confirmar (pacman + AUR + flatpak).")
-        info.setObjectName("status")
-        info.setWordWrap(True)
-        v.addWidget(info)
-        b = QPushButton("Actualizar sistema")
-        b.clicked.connect(self.on_update)
-        v.addWidget(b)
-        return box
+    def _build_gaming_tab(self):
+        w, layout = self._tab_container()
 
-    def _build_gaming_group(self):
-        box = QGroupBox("Modo Gaming")
-        v = QVBoxLayout(box)
+        frame, v = card("Modo Gaming")
         self.gaming_status = QLabel()
-        self.gaming_status.setObjectName("status")
+        self.gaming_status.setObjectName("bigStatus")
         v.addWidget(self.gaming_status)
+        note = QLabel("Rendimiento de CPU/GPU al máximo mientras esté activo, reversible al desactivar.")
+        note.setObjectName("status")
+        note.setWordWrap(True)
+        v.addWidget(note)
         self.gaming_btn = QPushButton()
+        self.gaming_btn.setProperty("primary", True)
         self.gaming_btn.clicked.connect(self.on_gaming_toggle)
         v.addWidget(self.gaming_btn)
-        return box
+        layout.addWidget(frame)
 
-    def _build_games_group(self):
-        box = QGroupBox("Juegos")
-        v = QVBoxLayout(box)
-
+        frame, v = card("Juegos", "Detectados en tu biblioteca de Steam.")
         self.games_list = QListWidget()
-        self.games_list.setMaximumHeight(140)
+        self.games_list.setMinimumHeight(160)
         self.games_list.currentItemChanged.connect(self._on_game_selected)
         v.addWidget(self.games_list)
 
-        self.game_details = QLabel("Selecciona un juego.")
+        self.game_details = QLabel("Selecciona un juego de la lista.")
         self.game_details.setObjectName("status")
         self.game_details.setWordWrap(True)
         v.addWidget(self.game_details)
@@ -140,23 +270,28 @@ class MainWindow(QMainWindow):
         self.overlay_checkbox.setChecked(True)
         v.addWidget(self.overlay_checkbox)
 
-        row = QHBoxLayout()
-        self.apply_game_btn = QPushButton("Aplicar optimización y jugar")
-        self.apply_game_btn.clicked.connect(self.on_apply_game)
+        self.apply_game_btn = make_button(
+            "▶️  Aplicar optimización y jugar", self.on_apply_game, primary=True,
+            tooltip="GameMode + MangoHud, y lanza el juego · requiere Steam cerrado",
+        )
         self.apply_game_btn.setEnabled(False)
-        row.addWidget(self.apply_game_btn)
-        self.restore_game_btn = QPushButton("Restaurar original")
-        self.restore_game_btn.clicked.connect(self.on_restore_game)
+        v.addWidget(self.apply_game_btn)
+
+        row = QHBoxLayout()
+        self.restore_game_btn = make_button("↩️  Restaurar original", self.on_restore_game)
         self.restore_game_btn.setEnabled(False)
         row.addWidget(self.restore_game_btn)
+        kill_steam_btn = make_button(
+            "⏹️  Cerrar Steam", self.on_kill_steam, danger=True,
+            tooltip="Cierre limpio si es posible, forzado si no responde",
+        )
+        row.addWidget(kill_steam_btn)
         v.addLayout(row)
 
-        kill_steam_btn = QPushButton("Cerrar Steam")
-        kill_steam_btn.clicked.connect(self.on_kill_steam)
-        v.addWidget(kill_steam_btn)
-
         self._refresh_games_list()
-        return box
+        layout.addWidget(frame)
+        layout.addStretch()
+        return w
 
     # ── helpers ──────────────────────────────────────────────────────
 
@@ -168,23 +303,26 @@ class MainWindow(QMainWindow):
 
     def _refresh_cache_size(self):
         r = core.get_pacman_cache_size()
-        self.cache_label.setText(f"Cache de pacman actual: {r.message}")
+        self.cache_label.setText(f"Cache de pacman: {r.message}")
 
     def _refresh_gamemode_status(self):
         if not core.is_gamemode_installed():
-            self.gaming_status.setText("GameMode no está instalado.")
+            self.gaming_status.setText("GameMode no está instalado")
             self.gaming_btn.setText("Instalar GameMode")
             return
         q = core.gamemode_query(os.getpid())
         self._gamemode_active = bool(q.ok and q.data and q.data.get("status") in (1, 2))
-        self.gaming_status.setText("Estado: ACTIVO" if self._gamemode_active else "Estado: inactivo")
+        self.gaming_status.setText("🟢 Activo" if self._gamemode_active else "⚪ Inactivo")
         self.gaming_btn.setText("Desactivar" if self._gamemode_active else "Activar")
 
     def _refresh_games_list(self):
         self.games_list.clear()
         r = core.scan_installed_games()
         for g in (r.data.get("games", []) if r.data else []):
-            item = QListWidgetItem(g["name"])
+            fps = core.collect_fps_sessions(g["appid"])
+            avg = fps.data.get("avg_fps") if fps.data else None
+            label = f"{g['name']}" + (f"   ·   {avg} FPS de media" if avg else "")
+            item = QListWidgetItem(label)
             item.setData(Qt.ItemDataRole.UserRole, g)
             self.games_list.addItem(item)
 
@@ -246,7 +384,7 @@ class MainWindow(QMainWindow):
         if not game:
             self.apply_game_btn.setEnabled(False)
             self.restore_game_btn.setEnabled(False)
-            self.game_details.setText("Selecciona un juego.")
+            self.game_details.setText("Selecciona un juego de la lista.")
             return
         appid = game["appid"]
         opts = core.get_current_launch_options(appid)
@@ -277,6 +415,7 @@ class MainWindow(QMainWindow):
             show_overlay=self.overlay_checkbox.isChecked(),
         )
         notify_result(self, r)
+        self._refresh_games_list()
         self._on_game_selected(self.games_list.currentItem(), None)
 
     def on_restore_game(self):
