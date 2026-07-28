@@ -132,7 +132,8 @@ def menu_juego_detalle(game):
             print(f"\nSe aplicará GameMode + MangoHud a «{name}» y se lanzará.")
             print("Steam debe estar cerrado ahora mismo, si no la operación se cancelará.")
             if input("¿Continuar? [s/N] ").strip().lower() == "s":
-                show_result(core.apply_game_optimization(appid, name))
+                show_overlay = input("¿Mostrar overlay de MangoHud en pantalla? [S/n] ").strip().lower() != "n"
+                show_result(core.apply_game_optimization(appid, name, show_overlay=show_overlay))
                 pause()
         elif choice == "2":
             if input(f"¿Restaurar opciones originales de «{name}»? [s/N] ").strip().lower() == "s":

@@ -5,7 +5,7 @@ from pathlib import Path
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QIcon, QPalette
 from PyQt6.QtWidgets import (
-    QApplication, QGroupBox, QHBoxLayout, QLabel, QListWidget,
+    QApplication, QCheckBox, QGroupBox, QHBoxLayout, QLabel, QListWidget,
     QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QVBoxLayout,
     QWidget,
 )
@@ -136,6 +136,10 @@ class MainWindow(QMainWindow):
         self.game_details.setWordWrap(True)
         v.addWidget(self.game_details)
 
+        self.overlay_checkbox = QCheckBox("Mostrar overlay de MangoHud en pantalla")
+        self.overlay_checkbox.setChecked(True)
+        v.addWidget(self.overlay_checkbox)
+
         row = QHBoxLayout()
         self.apply_game_btn = QPushButton("Aplicar optimización y jugar")
         self.apply_game_btn.clicked.connect(self.on_apply_game)
@@ -264,7 +268,10 @@ class MainWindow(QMainWindow):
         )
         if confirm != QMessageBox.StandardButton.Yes:
             return
-        r = core.apply_game_optimization(game["appid"], game["name"])
+        r = core.apply_game_optimization(
+            game["appid"], game["name"],
+            show_overlay=self.overlay_checkbox.isChecked(),
+        )
         notify_result(self, r)
         self._on_game_selected(self.games_list.currentItem(), None)
 

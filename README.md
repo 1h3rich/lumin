@@ -40,6 +40,10 @@ lanzador de aplicaciones de KDE).
   `steam-install-notify` para notificar instalaciones), y por cada uno:
   - Muestra sus opciones de lanzamiento actuales y el FPS medio de sesiones
     anteriores.
+  - Checkbox **"Mostrar overlay de MangoHud en pantalla"** (activado por
+    defecto): si lo desmarcas, el HUD visual no aparece durante la partida
+    (`no_display=1`), pero el registro de FPS sigue funcionando igual — son
+    cosas independientes.
   - **Aplicar optimización y jugar**: envuelve las opciones de lanzamiento de
     ese juego en Steam con `gamemoderun mangohud %command%` (conservando
     cualquier variable de entorno que ya tuvieras puesta delante), configura

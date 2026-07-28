@@ -339,14 +339,18 @@ def get_current_launch_options(appid: str) -> Result:
         return Result(False, str(e))
 
 
-def _build_wrapped_launch_options(appid: str, current: str, log_seconds: int) -> str:
+def _build_wrapped_launch_options(appid: str, current: str, log_seconds: int, show_overlay: bool = True) -> str:
     """Envuelve las opciones de lanzamiento actuales con GameMode + MangoHud
     configurado para registrar FPS automáticamente en una carpeta propia por
-    appid. No duplica si ya estaba envuelto."""
+    appid. No duplica si ya estaba envuelto. El registro de FPS ocurre igual
+    tanto si se ve el overlay en pantalla como si no (show_overlay=False añade
+    no_display=1, que solo oculta el HUD visual)."""
     if "gamemoderun" in current or "mangohud" in current:
         return current
     log_dir = MANGOHUD_LOGS_DIR / appid
     mangohud_conf = f"autostart_log=1,log_duration={log_seconds},output_folder={log_dir}"
+    if not show_overlay:
+        mangohud_conf += ",no_display=1"
     prefix = current.split("%command%")[0].strip() if "%command%" in current else ""
     parts = [f'MANGOHUD_CONFIG="{mangohud_conf}"', "gamemoderun", "mangohud"]
     if prefix:
@@ -392,7 +396,7 @@ def _replace_launch_options_in_vdf_text(text: str, appid: str, new_value: str) -
     return text[:block_start] + new_block + text[block_end + 1:]
 
 
-def apply_game_optimization(appid: str, name: str = "", log_seconds: Optional[int] = None) -> Result:
+def apply_game_optimization(appid: str, name: str = "", log_seconds: Optional[int] = None, show_overlay: bool = True) -> Result:
     """Aplica GameMode + MangoHud (con registro de FPS) a las opciones de
     lanzamiento de este juego en Steam, y lo lanza. Hace una copia de
     seguridad completa de localconfig.vdf antes de tocar nada."""
@@ -410,7 +414,7 @@ def apply_game_optimization(appid: str, name: str = "", log_seconds: Optional[in
     backup_path = GAMES_BACKUPS_DIR / f"localconfig-{int(time.time())}.vdf"
     shutil.copy2(path, backup_path)
 
-    new_value = _build_wrapped_launch_options(appid, current, log_seconds)
+    new_value = _build_wrapped_launch_options(appid, current, log_seconds, show_overlay)
     try:
         original_text = path.read_text(encoding="utf-8", errors="ignore")
         patched_text = _replace_launch_options_in_vdf_text(original_text, appid, new_value)
