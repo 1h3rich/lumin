@@ -74,6 +74,7 @@ def menu_gaming():
                 continue
             return
         print("  1) Activar" if not active else "  1) Desactivar")
+        print("  2) Juegos (detección, FPS, enfocar optimización)")
         print("  0) Volver")
         choice = input("> ").strip()
         if choice == "1":
@@ -82,6 +83,61 @@ def menu_gaming():
             else:
                 show_result(core.gamemode_toggle_on_cli())
             pause()
+        elif choice == "2":
+            menu_juegos()
+        elif choice == "0":
+            return
+        else:
+            print("Opción no válida.")
+
+
+def menu_juegos():
+    while True:
+        games = core.scan_installed_games()
+        lista = games.data.get("games", []) if games.data else []
+        print("\n── Juegos ─────────────────────────────")
+        if not lista:
+            print("  No se detectaron juegos.")
+            input("\nPulsa Enter para volver...")
+            return
+        for i, g in enumerate(lista, 1):
+            print(f"  {i}) {g['name']}")
+        print("  0) Volver")
+        choice = input("> ").strip()
+        if choice == "0":
+            return
+        if not choice.isdigit() or not (1 <= int(choice) <= len(lista)):
+            print("Opción no válida.")
+            continue
+        game = lista[int(choice) - 1]
+        menu_juego_detalle(game)
+
+
+def menu_juego_detalle(game):
+    appid, name = game["appid"], game["name"]
+    while True:
+        opts = core.get_current_launch_options(appid)
+        fps = core.collect_fps_sessions(appid)
+        print(f"\n── {name} ─────────────────────────────")
+        print(f"  Opciones de lanzamiento actuales: {opts.message}")
+        if fps.data and fps.data.get("avg_fps"):
+            print(f"  FPS: {fps.data['avg_fps']} de media ({len(fps.data['sessions'])} sesión(es))")
+        else:
+            print("  FPS: sin datos todavía")
+        print("  1) Aplicar optimización (GameMode+MangoHud) y jugar")
+        print("  2) Restaurar opciones originales")
+        print("  0) Volver")
+        choice = input("> ").strip()
+        if choice == "1":
+            print(f"\nSe aplicará GameMode + MangoHud a «{name}» y se lanzará.")
+            print("Steam debe estar cerrado ahora mismo, si no la operación se cancelará.")
+            if input("¿Continuar? [s/N] ").strip().lower() == "s":
+                show_result(core.apply_game_optimization(appid, name))
+                pause()
+        elif choice == "2":
+            if input(f"¿Restaurar opciones originales de «{name}»? [s/N] ").strip().lower() == "s":
+                show_result(core.restore_game_launch_options(appid))
+                pause()
         elif choice == "0":
             return
         else:

@@ -35,6 +35,28 @@ lanzador de aplicaciones de KDE).
   juego concreto la reciba también, tiene que lanzarse con `gamemoderun
   %command%` (p. ej. en las opciones de lanzamiento de Steam).
 
+- **Juegos** (dentro de Modo Gaming): detecta los juegos instalados de Steam
+  (lee `appmanifest_*.acf`, mismo patrón de parseo que ya usa el watcher
+  `steam-install-notify` para notificar instalaciones), y por cada uno:
+  - Muestra sus opciones de lanzamiento actuales y el FPS medio de sesiones
+    anteriores.
+  - **Aplicar optimización y jugar**: envuelve las opciones de lanzamiento de
+    ese juego en Steam con `gamemoderun mangohud %command%` (conservando
+    cualquier variable de entorno que ya tuvieras puesta delante), configura
+    MangoHud para registrar FPS automáticamente en una carpeta propia por
+    juego (vía `MANGOHUD_CONFIG`, sin depender de saber el nombre del
+    ejecutable), y lanza el juego (`xdg-open steam://rungameid/<appid>`).
+    Requiere **Steam cerrado** al aplicar (evita que lo sobrescriba al
+    guardar su propio estado). Antes de tocar nada, hace una copia de
+    seguridad completa de `localconfig.vdf`, y solo modifica la línea
+    `LaunchOptions` de ese juego concreto — todo el resto del archivo (el
+    resto de tu biblioteca) queda intacto byte a byte.
+  - **Restaurar original**: recupera `localconfig.vdf` desde esa copia de
+    seguridad.
+  - Los FPS se calculan promediando la columna `fps` de los CSV que MangoHud
+    va dejando en `~/.local/share/gamemaint/mangohud_logs/<appid>/` cada
+    sesión jugada con la optimización aplicada.
+
 ## Fuera de alcance (a propósito)
 
 Nada de backups, firmware (`fwupdmgr`), cambios de gobernor de CPU, compositor o
@@ -42,9 +64,10 @@ mitigaciones del kernel — solo acciones seguras y reversibles.
 
 ## Requisitos
 
-`python-pyqt6`, `python-dbus`, `pacman-contrib` (para `paccache`), `paru`, `flatpak`,
-un terminal (`konsole`, `kitty` o `alacritty`) para la actualización interactiva desde
-la GUI, y `gamemode` (se puede instalar desde la propia app).
+`python-pyqt6`, `python-dbus`, `python-vdf`, `pacman-contrib` (para `paccache`), `paru`,
+`flatpak`, un terminal (`konsole`, `kitty` o `alacritty`) para la actualización
+interactiva desde la GUI, `gamemode` (se puede instalar desde la propia app), y
+`mangohud` para el FPS por juego.
 
 Las acciones que tocan el sistema piden privilegios: `pkexec` desde la GUI (diálogo
 gráfico), `sudo` desde el CLI (contraseña en terminal).
@@ -57,3 +80,9 @@ gráfico), `sudo` desde el CLI (contraseña en terminal).
 - La app fija su propio icono de ventana y `desktopFileName` (necesario en Wayland
   para que KDE asocie la ventana con el icono del `.desktop` en vez de caer a uno
   genérico).
+- Añadido el apartado **Juegos**: detección de la biblioteca de Steam, FPS por
+  juego vía MangoHud, y un botón para aplicar GameMode+MangoHud a un juego
+  concreto y lanzarlo directamente. La edición de `localconfig.vdf` de Steam es
+  quirúrgica (solo la línea `LaunchOptions` del juego elegido, verificado con
+  diff contra el resto de la biblioteca) y siempre precedida de una copia de
+  seguridad completa, restaurable con un botón.

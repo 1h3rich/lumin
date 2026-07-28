@@ -5,8 +5,9 @@ from pathlib import Path
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QIcon, QPalette
 from PyQt6.QtWidgets import (
-    QApplication, QGroupBox, QHBoxLayout, QLabel, QMainWindow,
-    QMessageBox, QPushButton, QVBoxLayout, QWidget,
+    QApplication, QGroupBox, QHBoxLayout, QLabel, QListWidget,
+    QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QVBoxLayout,
+    QWidget,
 )
 
 import core
@@ -71,6 +72,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._build_cleanup_group())
         layout.addWidget(self._build_update_group())
         layout.addWidget(self._build_gaming_group())
+        layout.addWidget(self._build_games_group())
 
         self.setCentralWidget(root)
 
@@ -120,6 +122,34 @@ class MainWindow(QMainWindow):
         v.addWidget(self.gaming_btn)
         return box
 
+    def _build_games_group(self):
+        box = QGroupBox("Juegos")
+        v = QVBoxLayout(box)
+
+        self.games_list = QListWidget()
+        self.games_list.setMaximumHeight(140)
+        self.games_list.currentItemChanged.connect(self._on_game_selected)
+        v.addWidget(self.games_list)
+
+        self.game_details = QLabel("Selecciona un juego.")
+        self.game_details.setObjectName("status")
+        self.game_details.setWordWrap(True)
+        v.addWidget(self.game_details)
+
+        row = QHBoxLayout()
+        self.apply_game_btn = QPushButton("Aplicar optimización y jugar")
+        self.apply_game_btn.clicked.connect(self.on_apply_game)
+        self.apply_game_btn.setEnabled(False)
+        row.addWidget(self.apply_game_btn)
+        self.restore_game_btn = QPushButton("Restaurar original")
+        self.restore_game_btn.clicked.connect(self.on_restore_game)
+        self.restore_game_btn.setEnabled(False)
+        row.addWidget(self.restore_game_btn)
+        v.addLayout(row)
+
+        self._refresh_games_list()
+        return box
+
     # ── helpers ──────────────────────────────────────────────────────
 
     def _run(self, fn, *args):
@@ -141,6 +171,18 @@ class MainWindow(QMainWindow):
         self._gamemode_active = bool(q.ok and q.data and q.data.get("status") in (1, 2))
         self.gaming_status.setText("Estado: ACTIVO" if self._gamemode_active else "Estado: inactivo")
         self.gaming_btn.setText("Desactivar" if self._gamemode_active else "Activar")
+
+    def _refresh_games_list(self):
+        self.games_list.clear()
+        r = core.scan_installed_games()
+        for g in (r.data.get("games", []) if r.data else []):
+            item = QListWidgetItem(g["name"])
+            item.setData(Qt.ItemDataRole.UserRole, g)
+            self.games_list.addItem(item)
+
+    def _selected_game(self):
+        item = self.games_list.currentItem()
+        return item.data(Qt.ItemDataRole.UserRole) if item else None
 
     # ── handlers ─────────────────────────────────────────────────────
 
@@ -190,6 +232,57 @@ class MainWindow(QMainWindow):
             r = core.gamemode_register(os.getpid())
         notify_result(self, r)
         self._refresh_gamemode_status()
+
+    def _on_game_selected(self, current, _previous):
+        game = current.data(Qt.ItemDataRole.UserRole) if current else None
+        if not game:
+            self.apply_game_btn.setEnabled(False)
+            self.restore_game_btn.setEnabled(False)
+            self.game_details.setText("Selecciona un juego.")
+            return
+        appid = game["appid"]
+        opts = core.get_current_launch_options(appid)
+        fps = core.collect_fps_sessions(appid)
+        fps_txt = f"{fps.data['avg_fps']} FPS de media ({len(fps.data['sessions'])} sesión(es))" if fps.data and fps.data.get("avg_fps") else "sin datos de FPS todavía"
+        self.game_details.setText(
+            f"Opciones de lanzamiento actuales: {opts.message}\n{fps_txt}"
+        )
+        self.apply_game_btn.setEnabled(True)
+        self.restore_game_btn.setEnabled(True)
+
+    def on_apply_game(self):
+        game = self._selected_game()
+        if not game:
+            return
+        confirm = QMessageBox.question(
+            self, "gamemaint",
+            f"Se aplicará GameMode + MangoHud (con registro de FPS) a las opciones de "
+            f"lanzamiento de «{game['name']}» en Steam, y se lanzará el juego.\n\n"
+            f"Steam debe estar cerrado ahora mismo — si está abierto, la operación se cancelará.\n\n"
+            f"¿Continuar?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if confirm != QMessageBox.StandardButton.Yes:
+            return
+        r = core.apply_game_optimization(game["appid"], game["name"])
+        notify_result(self, r)
+        self._on_game_selected(self.games_list.currentItem(), None)
+
+    def on_restore_game(self):
+        game = self._selected_game()
+        if not game:
+            return
+        confirm = QMessageBox.question(
+            self, "gamemaint",
+            f"¿Restaurar las opciones de lanzamiento originales de «{game['name']}»?\n\n"
+            f"Steam debe estar cerrado ahora mismo.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if confirm != QMessageBox.StandardButton.Yes:
+            return
+        r = core.restore_game_launch_options(game["appid"])
+        notify_result(self, r)
+        self._on_game_selected(self.games_list.currentItem(), None)
 
     def closeEvent(self, event):
         if self._gamemode_active:
