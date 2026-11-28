@@ -39,7 +39,20 @@ GAMES_DB = GAMES_DATA_DIR / "games.json"
 GAMES_BACKUPS_DIR = GAMES_DATA_DIR / "backups"
 MANGOHUD_LOGS_DIR = GAMES_DATA_DIR / "mangohud_logs"
 
-STEAM_DIR = Path.home() / ".local" / "share" / "Steam"
+STEAM_NATIVE_DIR = Path.home() / ".local" / "share" / "Steam"
+STEAM_FLATPAK_ID = "com.valvesoftware.Steam"
+STEAM_FLATPAK_DIR = Path.home() / ".var" / "app" / STEAM_FLATPAK_ID / ".local" / "share" / "Steam"
+
+
+def _steam_install() -> tuple[Path, bool]:
+    """Devuelve (carpeta de Steam, es_flatpak). Prefiere la instalación
+    nativa; si no existe y está la de Flatpak, usa esa."""
+    if not (STEAM_NATIVE_DIR / "steamapps").exists() and (STEAM_FLATPAK_DIR / "steamapps").exists():
+        return STEAM_FLATPAK_DIR, True
+    return STEAM_NATIVE_DIR, False
+
+
+STEAM_DIR, STEAM_IS_FLATPAK = _steam_install()
 STEAMAPPS_DIR = STEAM_DIR / "steamapps"
 STEAM_USERDATA_DIR = STEAM_DIR / "userdata"
 
@@ -94,7 +107,10 @@ def list_orphans() -> Result:
         return Result(True, "No hay paquetes huérfanos.", {"packages": []})
     details = []
     for pkg in pkgs:
-        info = subprocess.run(["pacman", "-Qi", pkg], capture_output=True, text=True).stdout
+        # LC_ALL=C: con el sistema en español pacman escribe "Tamaño de la
+        # instalación" en vez de "Installed Size" y el parseo daría "?".
+        info = subprocess.run(["pacman", "-Qi", pkg], capture_output=True, text=True,
+                              env={**os.environ, "LC_ALL": "C"}).stdout
         size = next((l.split(":", 1)[1].strip() for l in info.splitlines() if l.startswith("Installed Size")), "?")
         date = next((l.split(":", 1)[1].strip() for l in info.splitlines() if l.startswith("Install Date")), "?")
         details.append({"name": pkg, "size": size, "date": date})
@@ -197,17 +213,23 @@ def install_gamemode(elevate: str) -> Result:
     return run_privileged(["pacman", "-S", "--noconfirm", "gamemode"], elevate)
 
 
-def _gamemode_iface():
-    import dbus
-    bus = dbus.SessionBus()
-    obj = bus.get_object(GAMEMODE_BUS_NAME, GAMEMODE_PATH)
-    return dbus.Interface(obj, GAMEMODE_IFACE)
+def _gamemode_call(method: str, pid: int) -> int:
+    """Llama a GameMode por D-Bus con `busctl` (viene con systemd), sin
+    depender de python-dbus. Devuelve el entero que responde GameMode."""
+    proc = subprocess.run(
+        ["busctl", "--user", "call", GAMEMODE_BUS_NAME, GAMEMODE_PATH,
+         GAMEMODE_IFACE, method, "i", str(pid)],
+        capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"},
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or f"busctl falló (código {proc.returncode})")
+    # Salida: "i 0"
+    return int(proc.stdout.split()[1])
 
 
 def gamemode_query(pid: int) -> Result:
     try:
-        iface = _gamemode_iface()
-        status = int(iface.QueryStatus(pid))
+        status = _gamemode_call("QueryStatus", pid)
         return Result(True, "ok", {"status": status})
     except Exception as e:
         return Result(False, str(e))
@@ -215,8 +237,8 @@ def gamemode_query(pid: int) -> Result:
 
 def gamemode_register(pid: int) -> Result:
     try:
-        iface = _gamemode_iface()
-        iface.RegisterGame(pid)
+        if _gamemode_call("RegisterGame", pid) < 0:
+            return Result(False, "GameMode rechazó el registro.")
         return Result(True, "Modo Gaming activado.")
     except Exception as e:
         return Result(False, f"No se pudo activar Modo Gaming: {e}")
@@ -224,8 +246,7 @@ def gamemode_register(pid: int) -> Result:
 
 def gamemode_unregister(pid: int) -> Result:
     try:
-        iface = _gamemode_iface()
-        iface.UnregisterGame(pid)
+        _gamemode_call("UnregisterGame", pid)
         return Result(True, "Modo Gaming desactivado.")
     except Exception as e:
         return Result(False, f"No se pudo desactivar Modo Gaming: {e}")
@@ -324,7 +345,12 @@ def kill_steam() -> Result:
     y solo si sigue vivo tras unos segundos recurre a pkill."""
     if not is_steam_running():
         return Result(True, "Steam ya estaba cerrado.")
-    subprocess.run(["steam", "-shutdown"], capture_output=True)
+    shutdown_cmd = (["flatpak", "run", STEAM_FLATPAK_ID, "-shutdown"] if STEAM_IS_FLATPAK
+                    else ["steam", "-shutdown"])
+    try:
+        subprocess.run(shutdown_cmd, capture_output=True, timeout=15)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass
     for _ in range(10):
         time.sleep(0.5)
         if not is_steam_running():

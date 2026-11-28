@@ -11,8 +11,8 @@ Dos interfaces, misma lógica compartida en `core.py`.
 ## Uso
 
 ```bash
-python3 ~/Proyectos/lumin/cli.py    # menú en terminal
-python3 ~/Proyectos/lumin/gui.py    # ventana PyQt6
+python3 ~/Proyectos/ProyectosPersonales/lumin/cli.py    # menú en terminal
+python3 ~/Proyectos/ProyectosPersonales/lumin/gui.py    # ventana PyQt6
 ```
 
 La GUI también está disponible como app normal del sistema ("Lumin" en el
@@ -77,16 +77,32 @@ mitigaciones del kernel — solo acciones seguras y reversibles.
 
 ## Requisitos
 
-`python-pyqt6`, `python-dbus`, `python-vdf`, `pacman-contrib` (para `paccache`), `paru`,
+`python-pyqt6`, `python-vdf`, `pacman-contrib` (para `paccache`), `paru`,
 `flatpak`, un terminal (`konsole`, `kitty` o `alacritty`) para la actualización
 interactiva desde la GUI, `gamemode` (se puede instalar desde la propia app), y
-`mangohud` para el FPS por juego.
+`mangohud` para el FPS por juego. GameMode se controla por D-Bus con `busctl`
+(viene con systemd), así que no hace falta `python-dbus`.
+
+Steam puede ser el nativo o el de Flatpak (`com.valvesoftware.Steam`); se usa el
+nativo si están los dos. Con el de Flatpak, MangoHud necesita la extensión
+`org.freedesktop.Platform.VulkanLayer.MangoHud` y permiso para escribir en
+`~/.local/share/gamemaint` (p. ej. `flatpak override --user
+--filesystem=~/.local/share/gamemaint com.valvesoftware.Steam`).
+
+## Instalación
+
+```bash
+bash install.sh   # dependencias + lanzador "Lumin" en el menú de KDE
+```
 
 Las acciones que tocan el sistema piden privilegios: `pkexec` desde la GUI (diálogo
 gráfico), `sudo` desde el CLI (contraseña en terminal).
 
 ## Actualizaciones
 
+- Quitada la dependencia `python-dbus`: GameMode se llama con `busctl`. Soporte
+  para Steam en Flatpak. Arreglado el listado de huérfanos con el sistema en
+  español (tamaño/fecha salían como "?"). Añadido `install.sh`.
 - Rediseño de la GUI: pestañas (Limpieza / Actualizaciones / Gaming) en vez de
   todo apilado en una sola ventana, botones con icono y color según el tipo de
   acción (destacado para la principal de cada pestaña, en rojo las que cierran
